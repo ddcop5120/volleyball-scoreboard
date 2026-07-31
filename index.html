@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- 讓網頁像 App 的關鍵 Meta 標籤 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+    
+    <title>排球計分器</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Helvetica Neue', Arial, sans-serif; 
+            background-color: #1a1a1a; 
+            color: white; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            height: 100vh; 
+            padding: 10px; 
+            position: relative; /* 為了放置全螢幕按鈕 */
+        }
+        
+        /* 標題與全螢幕按鈕區域 */
+        .header { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 10px; margin-bottom: 10px; }
+        h1 { font-size: 24px; color: #f1c40f; }
+        
+        /* 全螢幕切換按鈕樣式 */
+        .fullscreen-btn {
+            background-color: transparent;
+            color: #f1c40f;
+            border: 1px solid #f1c40f;
+            padding: 5px 10px;
+            font-size: 14px;
+            border-radius: 5px;
+            width: auto;
+            margin: 0;
+        }
+
+        .scoreboard { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; flex-grow: 1; }
+        .team { border-radius: 15px; width: 45%; min-width: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .team-name-input { background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); color: white; font-size: 26px; font-weight: bold; text-align: center; width: 90%; margin-bottom: 15px; padding-bottom: 5px; }
+        .team-name-input:focus { outline: none; border-bottom: 2px solid white; }
+        .score { font-size: 85px; font-weight: bold; margin: 15px 0; line-height: 1; }
+        
+        button { width: 85%; padding: 15px; margin: 6px 0; font-size: 20px; font-weight: bold; border: none; border-radius: 10px; touch-action: manipulation; cursor: pointer; transition: opacity 0.2s; }
+        button:active { opacity: 0.7; }
+        
+        .team-blue { background-color: #1e3a8a; }
+        .team-blue .add-btn { background-color: #3b82f6; color: white; }
+        .team-blue .minus-btn { background-color: rgba(0,0,0,0.3); color: white; padding: 10px; font-size: 16px;}
+        .team-red { background-color: #7f1d1d; }
+        .team-red .add-btn { background-color: #ef4444; color: white; }
+        .team-red .minus-btn { background-color: rgba(0,0,0,0.3); color: white; padding: 10px; font-size: 16px;}
+        .reset-btn { background-color: #444; color: white; width: 90%; max-width: 300px; margin-bottom: 20px; padding: 18px;}
+    </style>
+</head>
+<body>
+
+    <!-- 頂部區塊，加入全螢幕按鈕 -->
+    <div class="header">
+        <h1>排球計分器</h1>
+        <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ 全螢幕</button>
+    </div>
+    
+    <div class="scoreboard">
+        <div class="team team-blue">
+            <input type="text" id="nameA" class="team-name-input" value="藍隊">
+            <div id="scoreA" class="score">0</div>
+            <button class="add-btn" onclick="updateScore('A', 1)">+ 加分</button>
+            <button class="minus-btn" onclick="updateScore('A', -1)">- 扣分</button>
+        </div>
+        
+        <div class="team team-red">
+            <input type="text" id="nameB" class="team-name-input" value="紅隊">
+            <div id="scoreB" class="score">0</div>
+            <button class="add-btn" onclick="updateScore('B', 1)">+ 加分</button>
+            <button class="minus-btn" onclick="updateScore('B', -1)">- 扣分</button>
+        </div>
+    </div>
+
+    <button class="reset-btn" onclick="resetScore()">重新開始歸零</button>
+
+    <script>
+        let scoreA = 0; let scoreB = 0; let gameOver = false; 
+
+        function updateScore(team, change) {
+            if (gameOver && change > 0) return; 
+            if (team === 'A') {
+                scoreA += change;
+                if (scoreA < 0) scoreA = 0;
+                document.getElementById('scoreA').innerText = scoreA;
+            } else if (team === 'B') {
+                scoreB += change;
+                if (scoreB < 0) scoreB = 0;
+                document.getElementById('scoreB').innerText = scoreB;
+            }
+            checkWin();
+        }
+
+        function checkWin() {
+            let teamAName = document.getElementById('nameA').value;
+            let teamBName = document.getElementById('nameB').value;
+
+            if (scoreA >= 25 && (scoreA - scoreB) >= 2) {
+                setTimeout(function() { alert("比賽結束！" + teamAName + " 獲勝！ 🎉"); }, 100);
+                gameOver = true;
+            } else if (scoreB >= 25 && (scoreB - scoreA) >= 2) {
+                setTimeout(function() { alert("比賽結束！" + teamBName + " 獲勝！ 🎉"); }, 100);
+                gameOver = true;
+            }
+        }
+
+        function resetScore() {
+            if(confirm("確定要將雙方分數歸零並重新開始嗎？")) {
+                scoreA = 0; scoreB = 0; gameOver = false; 
+                document.getElementById('scoreA').innerText = scoreA;
+                document.getElementById('scoreB').innerText = scoreB;
+            }
+        }
+
+        // 新增：全螢幕切換功能
+        function toggleFullScreen() {
+            let doc = window.document;
+            let docEl = doc.documentElement;
+
+            // 檢查各瀏覽器的全螢幕 API
+            let requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+            let cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+            if(!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+                // 進入全螢幕
+                if(requestFullScreen) requestFullScreen.call(docEl);
+            } else {
+                // 退出全螢幕
+                if(cancelFullScreen) cancelFullScreen.call(doc);
+            }
+        }
+    </script>
+</body>
+</html>
