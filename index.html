@@ -9,7 +9,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1a1a1a">
     
-    <title>排球計分器 (極致放大版)</title>
+    <!-- 強制瀏覽器不要使用快取 -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <title>排球計分器 (精緻彈窗版)</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { 
@@ -18,7 +23,6 @@
             color: white; 
             display: flex; 
             flex-direction: column; 
-            /* 移除原本的 align-items: center 讓內容可以往兩側延展 */
             height: 100vh; 
             padding: 10px; 
             padding-bottom: constant(safe-area-inset-bottom);
@@ -26,75 +30,58 @@
             overflow: hidden; 
         }
         
-        /* --- 頂部標題列調整 --- */
-        .header { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            width: 100%; 
-            margin-bottom: 10px; 
-        }
-        .title-group {
-            display: flex;
-            align-items: center;
-            gap: 10px; /* 標題跟歸零按鈕的間距 */
-        }
+        /* --- 頂部標題列與按鈕 --- */
+        .header { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px; }
+        .title-group { display: flex; align-items: center; gap: 12px; }
         h1 { font-size: 24px; color: #f1c40f; }
         
-        /* 歸零圖示按鈕樣式 */
-        .reset-icon-btn {
-            background: transparent;
-            border: none;
-            font-size: 24px; /* 圖示大小 */
-            color: #ccc;
-            cursor: pointer;
-            touch-action: manipulation;
-            padding: 5px;
-            transition: transform 0.2s;
+        .icon-btn {
+            background: transparent; border: none; font-size: 22px; color: #ccc;
+            cursor: pointer; touch-action: manipulation; padding: 5px; transition: transform 0.2s;
         }
-        .reset-icon-btn:active { transform: rotate(-45deg); /* 按下時轉一下增加回饋感 */ }
-
+        .icon-btn:active { transform: scale(0.8); }
         .fullscreen-btn { background-color: transparent; color: #f1c40f; border: 1px solid #f1c40f; padding: 5px 10px; font-size: 14px; border-radius: 5px; display: inline-block; }
         @supports (-webkit-overflow-scrolling: touch) { .fullscreen-btn { display: none; } }
 
-        /* --- 計分板與卡片極致放大 --- */
-        .scoreboard { 
-            display: flex; 
-            flex-direction: row; /* 強制左右排列 */
-            gap: 15px; 
-            width: 100%; 
-            flex: 1; /* 關鍵：讓計分板填滿下方所有剩餘空間 */
-        }
-        
-        .team { 
-            flex: 1; /* 關鍵：讓兩張卡片平分剩餘空間，撐到最大 */
-            border-radius: 20px; /* 稍微加大圓角更柔和 */
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: center; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
-            cursor: pointer; 
-            -webkit-user-select: none;
-            user-select: none;
-            touch-action: none; 
-        }
-        
-        .team-name-input { 
-            background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); 
-            color: white; font-size: 32px; /* 隊名也稍微放大 */
-            font-weight: bold; text-align: center; width: 90%; 
-            margin-bottom: 20px; padding-bottom: 5px; touch-action: auto; 
-        }
+        /* --- 計分板區塊 --- */
+        .scoreboard { display: flex; flex-direction: row; gap: 15px; width: 100%; flex: 1; }
+        .team { flex: 1; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.6); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: none; position: relative; }
+        .team-name-input { background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); color: white; font-size: 32px; font-weight: bold; text-align: center; width: 90%; margin-bottom: 20px; padding-bottom: 5px; touch-action: auto; }
         .team-name-input:focus { outline: none; border-bottom: 2px solid white; }
-        
-        /* 數字大小改用 vh (螢幕高度百分比) 讓它隨螢幕變大 */
         .score { font-size: 25vh; font-weight: bold; margin: 0; line-height: 1; pointer-events: none; }
-        
         .team-blue { background-color: #1e3a8a; }
         .team-red { background-color: #7f1d1d; }
 
-        /* iOS 教學提示維持不變 */
+        /* --- 新增：原生 Dialog 對話框樣式 --- */
+        dialog {
+            background: #2a2a2a; color: white; border: none; border-radius: 15px;
+            padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+            width: 85%; max-width: 350px; text-align: center; margin: auto; /* margin:auto 搭配 showModal 會自動置中 */
+        }
+        /* 暗化背後畫面 */
+        dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(2px); }
+        
+        dialog h3 { color: #f1c40f; font-size: 22px; margin-bottom: 15px; }
+        dialog p { font-size: 16px; line-height: 1.6; margin-bottom: 20px; color: #ddd; }
+        
+        /* 彈窗內的按鈕設計 */
+        .dialog-actions { display: flex; justify-content: center; gap: 10px; }
+        .dialog-btn {
+            padding: 12px 20px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold;
+            cursor: pointer; touch-action: manipulation; width: 100%;
+        }
+        .btn-confirm { background-color: #e74c3c; color: white; }
+        .btn-cancel { background-color: #555; color: white; }
+        .btn-confirm:active, .btn-cancel:active { opacity: 0.8; }
+        
+        /* 右上角的關閉 (X) 符號 */
+        .close-x-btn {
+            position: absolute; top: 12px; right: 15px; background: transparent; border: none;
+            color: #888; font-size: 24px; cursor: pointer; touch-action: manipulation;
+        }
+        .close-x-btn:active { color: white; }
+
+        /* iOS 教學提示覆蓋層 (維持不變) */
         #ios-tip { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); color: white; justify-content: center; align-items: center; flex-direction: column; padding: 20px; z-index: 1000; text-align: center; }
         #ios-tip.show { display: flex; }
         #ios-tip h2 { color: #f1c40f; margin-bottom: 20px; font-size: 22px; }
@@ -106,12 +93,12 @@
 </head>
 <body>
 
-    <!-- 更新後的頂部區塊 -->
     <div class="header">
         <div class="title-group">
             <h1>排球計分器</h1>
-            <!-- 歸零按鈕變成 Icon，並移到這裡 -->
-            <button class="reset-icon-btn" onclick="resetScore()" title="重新開始">🔄</button>
+            <!-- 加上 Info 與 Reset 兩個 Icon -->
+            <button class="icon-btn" onclick="document.getElementById('infoDialog').showModal()" title="操作說明">ℹ️</button>
+            <button class="icon-btn" onclick="document.getElementById('resetDialog').showModal()" title="重新開始">🔄</button>
         </div>
         <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ 全螢幕</button>
     </div>
@@ -128,7 +115,41 @@
         </div>
     </div>
 
-    <!-- 舊的底部超大歸零按鈕已經被移除 -->
+    <!-- === 新增：各類 Dialog 彈出視窗 === -->
+    
+    <!-- 1. 操作說明 Dialog -->
+    <dialog id="infoDialog">
+        <!-- 右上角關閉符號 -->
+        <button class="close-x-btn" onclick="document.getElementById('infoDialog').close()">✖</button>
+        <h3>操作說明</h3>
+        <p>👉 <b>向右滑動</b> 或 <b>點擊卡片</b>：加 1 分<br><br>👈 <b>向左滑動</b>：扣 1 分</p>
+        <div class="dialog-actions">
+            <button class="dialog-btn btn-cancel" onclick="document.getElementById('infoDialog').close()">我知道了</button>
+        </div>
+    </dialog>
+
+    <!-- 2. 獲勝通知 Dialog -->
+    <dialog id="winDialog">
+        <button class="close-x-btn" onclick="document.getElementById('winDialog').close()">✖</button>
+        <h3>比賽結束</h3>
+        <p id="winMessage" style="font-size: 24px; font-weight: bold; color: white;">隊伍 獲勝！ 🎉</p>
+        <div class="dialog-actions">
+            <button class="dialog-btn btn-confirm" onclick="document.getElementById('winDialog').close()">關閉</button>
+        </div>
+    </dialog>
+
+    <!-- 3. 重新開始確認 Dialog -->
+    <dialog id="resetDialog">
+        <button class="close-x-btn" onclick="document.getElementById('resetDialog').close()">✖</button>
+        <h3>重新開始</h3>
+        <p>確定要將雙方分數歸零並重新開始嗎？</p>
+        <div class="dialog-actions">
+            <button class="dialog-btn btn-cancel" onclick="document.getElementById('resetDialog').close()">取消</button>
+            <button class="dialog-btn btn-confirm" onclick="executeReset()">確定歸零</button>
+        </div>
+    </dialog>
+    
+    <!-- ================================ -->
 
     <div id="ios-tip">
         <h2> iPhone 全螢幕設定 </h2>
@@ -145,7 +166,6 @@
     <script>
         let scoreA = 0; let scoreB = 0; let gameOver = false; 
 
-        // 綁定手勢與點擊的核心函數 (維持不變)
         function attachGestures(boxId, team) {
             const box = document.getElementById(boxId);
             let startX = 0; let isTouch = false;
@@ -189,25 +209,30 @@
             checkWin();
         }
 
+        // 修改：使用 winDialog 替換 alert
         function checkWin() {
             let teamAName = document.getElementById('nameA').value;
             let teamBName = document.getElementById('nameB').value;
 
             if (scoreA >= 25 && (scoreA - scoreB) >= 2) {
-                setTimeout(function() { alert("比賽結束！" + teamAName + " 獲勝！ 🎉"); }, 100);
+                // 替換動態文字並顯示 Dialog
+                document.getElementById('winMessage').innerText = teamAName + " 獲勝！ 🎉";
+                document.getElementById('winDialog').showModal();
                 gameOver = true;
             } else if (scoreB >= 25 && (scoreB - scoreA) >= 2) {
-                setTimeout(function() { alert("比賽結束！" + teamBName + " 獲勝！ 🎉"); }, 100);
+                document.getElementById('winMessage').innerText = teamBName + " 獲勝！ 🎉";
+                document.getElementById('winDialog').showModal();
                 gameOver = true;
             }
         }
 
-        function resetScore() {
-            if(confirm("確定要將雙方分數歸零並重新開始嗎？")) {
-                scoreA = 0; scoreB = 0; gameOver = false; 
-                document.getElementById('scoreA').innerText = scoreA;
-                document.getElementById('scoreB').innerText = scoreB;
-            }
+        // 修改：分離原本的 confirm 邏輯，改成對話框上的按鈕觸發這個函數
+        function executeReset() {
+            scoreA = 0; scoreB = 0; gameOver = false; 
+            document.getElementById('scoreA').innerText = scoreA;
+            document.getElementById('scoreB').innerText = scoreB;
+            // 歸零後把對話框關掉
+            document.getElementById('resetDialog').close();
         }
 
         function isIos() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
