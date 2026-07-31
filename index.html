@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1a1a1a">
     
-    <title>排球計分器 (手勢版)</title>
+    <title>排球計分器 (極致放大版)</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { 
@@ -18,54 +18,83 @@
             color: white; 
             display: flex; 
             flex-direction: column; 
-            align-items: center; 
+            /* 移除原本的 align-items: center 讓內容可以往兩側延展 */
             height: 100vh; 
             padding: 10px; 
             padding-bottom: constant(safe-area-inset-bottom);
             padding-bottom: env(safe-area-inset-bottom);
-            position: relative; 
-            overflow: hidden; /* 防止滑動時網頁跟著左右搖晃 */
+            overflow: hidden; 
         }
         
-        .header { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0 10px; margin-bottom: 10px; }
+        /* --- 頂部標題列調整 --- */
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            width: 100%; 
+            margin-bottom: 10px; 
+        }
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px; /* 標題跟歸零按鈕的間距 */
+        }
         h1 { font-size: 24px; color: #f1c40f; }
         
+        /* 歸零圖示按鈕樣式 */
+        .reset-icon-btn {
+            background: transparent;
+            border: none;
+            font-size: 24px; /* 圖示大小 */
+            color: #ccc;
+            cursor: pointer;
+            touch-action: manipulation;
+            padding: 5px;
+            transition: transform 0.2s;
+        }
+        .reset-icon-btn:active { transform: rotate(-45deg); /* 按下時轉一下增加回饋感 */ }
+
         .fullscreen-btn { background-color: transparent; color: #f1c40f; border: 1px solid #f1c40f; padding: 5px 10px; font-size: 14px; border-radius: 5px; display: inline-block; }
         @supports (-webkit-overflow-scrolling: touch) { .fullscreen-btn { display: none; } }
 
-        .scoreboard { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; width: 100%; flex-grow: 1; }
+        /* --- 計分板與卡片極致放大 --- */
+        .scoreboard { 
+            display: flex; 
+            flex-direction: row; /* 強制左右排列 */
+            gap: 15px; 
+            width: 100%; 
+            flex: 1; /* 關鍵：讓計分板填滿下方所有剩餘空間 */
+        }
         
-        /* 隊伍卡片加上 user-select: none 防止滑動時選取到文字 */
         .team { 
-            border-radius: 15px; 
-            width: 45%; 
-            min-width: 160px; 
+            flex: 1; /* 關鍵：讓兩張卡片平分剩餘空間，撐到最大 */
+            border-radius: 20px; /* 稍微加大圓角更柔和 */
             display: flex; 
             flex-direction: column; 
             align-items: center; 
             justify-content: center; 
-            padding: 20px 5px; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-            cursor: pointer; /* 讓滑鼠游標變成手指，提示可點擊 */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            cursor: pointer; 
             -webkit-user-select: none;
             user-select: none;
-            touch-action: none; /* 關閉預設的手勢行為，讓滑動更順暢 */
+            touch-action: none; 
         }
         
-        .team-name-input { background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); color: white; font-size: 26px; font-weight: bold; text-align: center; width: 90%; margin-bottom: 15px; padding-bottom: 5px; touch-action: auto; }
+        .team-name-input { 
+            background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); 
+            color: white; font-size: 32px; /* 隊名也稍微放大 */
+            font-weight: bold; text-align: center; width: 90%; 
+            margin-bottom: 20px; padding-bottom: 5px; touch-action: auto; 
+        }
         .team-name-input:focus { outline: none; border-bottom: 2px solid white; }
         
-        /* 讓分數數字在手機上更大 */
-        .score { font-size: 100px; font-weight: bold; margin: 15px 0; line-height: 1; pointer-events: none; }
+        /* 數字大小改用 vh (螢幕高度百分比) 讓它隨螢幕變大 */
+        .score { font-size: 25vh; font-weight: bold; margin: 0; line-height: 1; pointer-events: none; }
         
         .team-blue { background-color: #1e3a8a; }
         .team-red { background-color: #7f1d1d; }
-        
-        /* 重新開始按鈕樣式保留 */
-        button.reset-btn { width: 90%; max-width: 300px; margin-bottom: 20px; padding: 18px; font-size: 20px; font-weight: bold; border: none; border-radius: 10px; cursor: pointer; background-color: #444; color: white; }
-        button.reset-btn:active { opacity: 0.7; }
 
-        /* iOS 教學提示覆蓋層樣式 */
+        /* iOS 教學提示維持不變 */
         #ios-tip { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); color: white; justify-content: center; align-items: center; flex-direction: column; padding: 20px; z-index: 1000; text-align: center; }
         #ios-tip.show { display: flex; }
         #ios-tip h2 { color: #f1c40f; margin-bottom: 20px; font-size: 22px; }
@@ -77,26 +106,29 @@
 </head>
 <body>
 
+    <!-- 更新後的頂部區塊 -->
     <div class="header">
-        <h1>排球計分器</h1>
+        <div class="title-group">
+            <h1>排球計分器</h1>
+            <!-- 歸零按鈕變成 Icon，並移到這裡 -->
+            <button class="reset-icon-btn" onclick="resetScore()" title="重新開始">🔄</button>
+        </div>
         <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ 全螢幕</button>
     </div>
     
     <div class="scoreboard">
-        <!-- 藍隊區塊，加上 id="teamBoxA" 作為手勢感應區 -->
         <div class="team team-blue" id="teamBoxA">
             <input type="text" id="nameA" class="team-name-input" value="藍隊">
             <div id="scoreA" class="score">0</div>
         </div>
         
-        <!-- 紅隊區塊，加上 id="teamBoxB" 作為手勢感應區 -->
         <div class="team team-red" id="teamBoxB">
             <input type="text" id="nameB" class="team-name-input" value="紅隊">
             <div id="scoreB" class="score">0</div>
         </div>
     </div>
 
-    <button class="reset-btn" onclick="resetScore()">重新開始歸零</button>
+    <!-- 舊的底部超大歸零按鈕已經被移除 -->
 
     <div id="ios-tip">
         <h2> iPhone 全螢幕設定 </h2>
@@ -113,55 +145,36 @@
     <script>
         let scoreA = 0; let scoreB = 0; let gameOver = false; 
 
-        // 綁定手勢與點擊的核心函數
+        // 綁定手勢與點擊的核心函數 (維持不變)
         function attachGestures(boxId, team) {
             const box = document.getElementById(boxId);
-            let startX = 0;
-            let isTouch = false;
+            let startX = 0; let isTouch = false;
 
-            // 1. 偵測手指碰到螢幕的瞬間
             box.addEventListener('touchstart', (e) => {
-                startX = e.touches[0].clientX; // 記錄起始的 X 座標
+                startX = e.touches[0].clientX; 
                 isTouch = true;
             }, {passive: true});
 
-            // 2. 偵測手指離開螢幕的瞬間
             box.addEventListener('touchend', (e) => {
-                // 如果點擊的是輸入框，就不執行計分，讓使用者可以打字
                 if (e.target.tagName.toLowerCase() === 'input') return;
+                let endX = e.changedTouches[0].clientX; 
+                let diffX = endX - startX; 
 
-                let endX = e.changedTouches[0].clientX; // 記錄結束的 X 座標
-                let diffX = endX - startX; // 計算滑動距離
-
-                if (diffX > 40) {
-                    // 向右滑動超過 40px
-                    updateScore(team, 1);
-                } else if (diffX < -40) {
-                    // 向左滑動超過 40px
-                    updateScore(team, -1);
-                } else if (Math.abs(diffX) < 10) {
-                    // 幾乎沒移動 (小於 10px)，視為原地點擊 (Tap)
-                    updateScore(team, 1);
-                }
+                if (diffX > 40) updateScore(team, 1);
+                else if (diffX < -40) updateScore(team, -1);
+                else if (Math.abs(diffX) < 10) updateScore(team, 1);
             });
 
-            // 3. 為了讓你用電腦滑鼠也能測試，保留 click 事件
             box.addEventListener('click', (e) => {
                 if (e.target.tagName.toLowerCase() === 'input') return;
-                // 如果剛剛是手機觸控觸發的，就忽略滑鼠點擊，避免重複加分
-                if (isTouch) {
-                    isTouch = false; 
-                    return;
-                }
+                if (isTouch) { isTouch = false; return; }
                 updateScore(team, 1);
             });
         }
 
-        // 啟動手勢監聽
         attachGestures('teamBoxA', 'A');
         attachGestures('teamBoxB', 'B');
 
-        // 原本的計分與判定邏輯維持不變
         function updateScore(team, change) {
             if (gameOver && change > 0) return; 
             if (team === 'A') {
