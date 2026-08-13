@@ -11,53 +11,46 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     
-    <title>排球計分器 (自訂背景版)</title>
+    <title>排球計分器 (專業比賽版)</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #1a1a1a; color: white; display: flex; flex-direction: column; height: 100vh; padding: 10px; padding-bottom: constant(safe-area-inset-bottom); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; }
         
+        /* 頂部標題列 */
         .header { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px; }
-        .title-group { display: flex; align-items: center; gap: 12px; }
-        h1 { font-size: 24px; color: #f1c40f; }
+        .title-group { display: flex; align-items: center; gap: 8px; }
+        h1 { font-size: 20px; color: #f1c40f; margin-right: 5px;}
         
+        /* 頂部按鈕群 */
         .icon-btn { background: transparent; border: none; font-size: 22px; color: #ccc; cursor: pointer; touch-action: manipulation; padding: 5px; transition: transform 0.2s; }
         .icon-btn:active { transform: scale(0.8); }
         .fullscreen-btn { background-color: transparent; color: #f1c40f; border: 1px solid #f1c40f; padding: 5px 10px; font-size: 14px; border-radius: 5px; display: inline-block; }
         @supports (-webkit-overflow-scrolling: touch) { .fullscreen-btn { display: none; } }
 
-        .scoreboard { display: flex; flex-direction: row; gap: 15px; width: 100%; flex: 1; }
+        /* 計分板區塊 */
+        .scoreboard { display: flex; flex-direction: row; gap: 15px; width: 100%; flex: 1; transition: flex-direction 0.3s ease; }
+        /* 新增：交換場地的 CSS 屬性 */
+        .scoreboard.switched { flex-direction: row-reverse; }
         
-        /* 隊伍卡片主容器 */
-        .team { 
-            flex: 1; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.6); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: none; 
-            position: relative; overflow: hidden; /* 確保背景圖片不會超出圓角 */
-        }
+        .team { flex: 1; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.6); cursor: pointer; -webkit-user-select: none; user-select: none; touch-action: none; position: relative; overflow: hidden; }
         
-        /* --- 新增：獨立的背景圖層 --- */
-        .team-bg {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background-size: cover; background-position: center; 
-            opacity: 1; /* 預設不透明度 */
-            z-index: 0; /* 放在最下層 */
-            transition: opacity 0.2s;
-        }
+        .team-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; opacity: 1; z-index: 0; transition: opacity 0.2s; }
         .team-blue .team-bg { background-color: #1e3a8a; }
         .team-red .team-bg { background-color: #7f1d1d; }
 
-        /* 確保所有文字和輸入框都浮在背景之上 */
         .team-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%; }
         
-        /* 卡片上的設定按鈕 */
-        .team-settings-btn {
-            position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); border: none;
-            border-radius: 50%; width: 40px; height: 40px; font-size: 20px; color: white;
-            cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center;
-        }
+        .team-settings-btn { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 20px; color: white; cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center; }
 
-        .team-name-input { background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); color: white; font-size: 32px; font-weight: bold; text-align: center; width: 90%; margin-bottom: 20px; padding-bottom: 5px; touch-action: auto; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        /* 新增：將發球權圖示與隊名放在同一行 */
+        .name-wrapper { display: flex; align-items: center; justify-content: center; margin-bottom: 20px; width: 100%; }
+        /* 發球權圖示預設透明度為 0 (隱藏) */
+        .serve-indicator { font-size: 28px; opacity: 0; transition: opacity 0.3s ease; margin-right: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        
+        .team-name-input { background: transparent; border: none; border-bottom: 2px dashed rgba(255,255,255,0.4); color: white; font-size: 32px; font-weight: bold; text-align: center; width: 60%; padding-bottom: 5px; touch-action: auto; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
         .team-name-input:focus { outline: none; border-bottom: 2px solid white; }
-        .score { font-size: 25vh; font-weight: bold; margin: 0; line-height: 1; pointer-events: none; text-shadow: 4px 4px 10px rgba(0,0,0,0.8); /* 加入文字陰影，即使背景是亮色照片也能看清分數 */ }
+        
+        .score { font-size: 25vh; font-weight: bold; margin: 0; line-height: 1; pointer-events: none; text-shadow: 4px 4px 10px rgba(0,0,0,0.8); }
         
         /* Dialog 樣式 */
         dialog { background: #2a2a2a; color: white; border: none; border-radius: 15px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.8); width: 85%; max-width: 350px; text-align: center; margin: auto; }
@@ -73,11 +66,9 @@
         .close-x-btn { position: absolute; top: 12px; right: 15px; background: transparent; border: none; color: #888; font-size: 24px; cursor: pointer; touch-action: manipulation; }
         .close-x-btn:active { color: white; }
 
-        /* 滑桿設計 */
         .slider-container { display: flex; flex-direction: column; align-items: center; margin: 20px 0; gap: 10px; }
         .opacity-slider { width: 100%; accent-color: #f1c40f; }
 
-        /* iOS 提示 (維持) */
         #ios-tip { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.85); color: white; justify-content: center; align-items: center; flex-direction: column; padding: 20px; z-index: 1000; text-align: center; }
         #ios-tip.show { display: flex; } #ios-tip h2 { color: #f1c40f; margin-bottom: 20px; font-size: 22px; } #ios-tip p { font-size: 16px; margin-bottom: 15px; line-height: 1.5; } #ios-tip ol { text-align: left; margin: 0 auto; margin-bottom: 25px; } #ios-tip ol li { margin-bottom: 10px; } .close-tip-btn { background-color: transparent; color: #ccc; border: 1px solid #ccc; padding: 5px 10px; font-size: 14px; border-radius: 5px; cursor: pointer; }
     </style>
@@ -87,61 +78,65 @@
     <div class="header">
         <div class="title-group">
             <h1>排球計分器</h1>
+            <!-- 新增：回上一步與交換場地的按鈕 -->
+            <button class="icon-btn" onclick="undoScore()" title="回上一步">↩️</button>
+            <button class="icon-btn" onclick="switchSides()" title="交換場地">↔️</button>
             <button class="icon-btn" onclick="document.getElementById('infoDialog').showModal()" title="操作說明">ℹ️</button>
             <button class="icon-btn" onclick="document.getElementById('resetDialog').showModal()" title="重新開始">🔄</button>
         </div>
         <button class="fullscreen-btn" onclick="toggleFullScreen()">⛶ 全螢幕</button>
     </div>
     
-    <div class="scoreboard">
-        <!-- 藍隊卡片 -->
+    <!-- 加入 id="scoreboardContainer" 以便 JavaScript 控制 -->
+    <div class="scoreboard" id="scoreboardContainer">
+        
         <div class="team team-blue" id="teamBoxA">
-            <div class="team-bg" id="bgA"></div> <!-- 獨立的背景層 -->
+            <div class="team-bg" id="bgA"></div>
             <button class="team-settings-btn" onclick="openBgSettings('A')">🖼️</button>
             <div class="team-content">
-                <input type="text" id="nameA" class="team-name-input" value="藍隊">
+                <!-- 新增發球權圖示區域 -->
+                <div class="name-wrapper">
+                    <span class="serve-indicator" id="serveA">🏐</span>
+                    <input type="text" id="nameA" class="team-name-input" value="藍隊">
+                </div>
                 <div id="scoreA" class="score">0</div>
             </div>
         </div>
         
-        <!-- 紅隊卡片 -->
         <div class="team team-red" id="teamBoxB">
-            <div class="team-bg" id="bgB"></div> <!-- 獨立的背景層 -->
+            <div class="team-bg" id="bgB"></div>
             <button class="team-settings-btn" onclick="openBgSettings('B')">🖼️</button>
             <div class="team-content">
-                <input type="text" id="nameB" class="team-name-input" value="紅隊">
+                <div class="name-wrapper">
+                    <span class="serve-indicator" id="serveB">🏐</span>
+                    <input type="text" id="nameB" class="team-name-input" value="紅隊">
+                </div>
                 <div id="scoreB" class="score">0</div>
             </div>
         </div>
     </div>
 
-    <!-- === 新增：背景設定 Dialog === -->
+    <!-- 背景設定 Dialog -->
     <dialog id="bgSettingsDialog">
         <button class="close-x-btn" onclick="document.getElementById('bgSettingsDialog').close()">✖</button>
         <h3>自訂卡片背景</h3>
-        
         <div style="margin-top: 15px;">
-            <!-- 隱藏原生醜醜的選擇檔案按鈕，用我們自己設計的按鈕去觸發它 -->
             <input type="file" id="imageUpload" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
             <button class="dialog-btn btn-primary" onclick="document.getElementById('imageUpload').click()">選擇照片</button>
         </div>
-
         <div class="slider-container">
-            <label for="opacitySlider">背景不透明度 (避免太亮看不見分數)</label>
-            <!-- 範圍從 0 到 1，每次微調 0.1 -->
+            <label for="opacitySlider">背景不透明度</label>
             <input type="range" id="opacitySlider" class="opacity-slider" min="0" max="1" step="0.1" value="1" oninput="changeOpacity(this.value)">
         </div>
-
         <div class="dialog-actions">
             <button class="dialog-btn btn-confirm" onclick="document.getElementById('bgSettingsDialog').close()">完成</button>
         </div>
     </dialog>
 
-    <!-- 舊有的其他 Dialog 保持不變 -->
     <dialog id="infoDialog">
         <button class="close-x-btn" onclick="document.getElementById('infoDialog').close()">✖</button>
         <h3>操作說明</h3>
-        <p>👉 <b>向右滑動</b> 或 <b>點擊卡片</b>：加 1 分<br><br>👈 <b>向左滑動</b>：扣 1 分</p>
+        <p>👉 <b>向右滑動</b> 或 <b>點擊卡片</b>：加 1 分<br><br>👈 <b>向左滑動</b>：扣 1 分<br><br>↔️ <b>左右箭頭</b>：交換場地<br><br>↩️ <b>彎曲箭頭</b>：回上一步 (防呆)</p>
         <div class="dialog-actions"><button class="dialog-btn btn-cancel" onclick="document.getElementById('infoDialog').close()">我知道了</button></div>
     </dialog>
 
@@ -162,21 +157,65 @@
         </div>
     </dialog>
     
-    <div id="ios-tip">... (省略，維持原本結構) ...</div>
+    <div id="ios-tip">...</div> <!-- 由於長度關係，iOS提示HTML結構與之前完全相同，請維持保留 -->
 
     <script>
-        let scoreA = 0; let scoreB = 0; let gameOver = false; 
-        let currentEditingTeam = ''; // 用來記錄現在是在設定哪一隊的背景
+        let scoreA = 0; 
+        let scoreB = 0; 
+        let gameOver = false; 
+        let currentEditingTeam = ''; 
 
-        // --- 新增：背景設定與圖片上傳邏輯 ---
+        // --- 新增變數：歷史紀錄與目前的發球方 ---
+        let history = []; 
+        let currentServe = null; // 記錄目前是 'A' 還是 'B' 發球
+
+        // --- 新增：紀錄當前狀態的函數 ---
+        function saveHistory() {
+            // 把分數與狀態打包進陣列
+            history.push({
+                a: scoreA,
+                b: scoreB,
+                serve: currentServe,
+                over: gameOver
+            });
+        }
+
+        // --- 新增：回上一步邏輯 ---
+        function undoScore() {
+            if (history.length === 0) return; // 如果沒有歷史紀錄就不執行
+            
+            // 從歷史紀錄陣列中拿出最後一筆資料
+            let lastState = history.pop();
+            
+            // 恢復所有狀態
+            scoreA = lastState.a;
+            scoreB = lastState.b;
+            currentServe = lastState.serve;
+            gameOver = lastState.over;
+            
+            // 更新畫面
+            document.getElementById('scoreA').innerText = scoreA;
+            document.getElementById('scoreB').innerText = scoreB;
+            updateServeUI();
+        }
+
+        // --- 新增：交換場地邏輯 ---
+        function switchSides() {
+            // 切換 CSS class，讓 Flexbox 自動幫我們反轉排版
+            document.getElementById('scoreboardContainer').classList.toggle('switched');
+        }
+
+        // --- 新增：更新發球權圖示顯示 ---
+        function updateServeUI() {
+            document.getElementById('serveA').style.opacity = (currentServe === 'A') ? 1 : 0;
+            document.getElementById('serveB').style.opacity = (currentServe === 'B') ? 1 : 0;
+        }
+
         function openBgSettings(team) {
             currentEditingTeam = team;
-            
-            // 讀取該隊伍目前的透明度並更新滑桿，讓滑桿位置符合現狀
             let currentBg = document.getElementById('bg' + team);
             let currentOpacity = currentBg.style.opacity || 1;
             document.getElementById('opacitySlider').value = currentOpacity;
-            
             document.getElementById('bgSettingsDialog').showModal();
         }
 
@@ -185,21 +224,18 @@
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    // 把讀取到的圖片轉換成 CSS 的背景網址並套用
                     const bgDiv = document.getElementById('bg' + currentEditingTeam);
                     bgDiv.style.backgroundImage = `url(${e.target.result})`;
                 }
-                reader.readAsDataURL(file); // 開始讀取檔案
+                reader.readAsDataURL(file); 
             }
         }
 
         function changeOpacity(value) {
-            // 滑桿滑動時，即時改變對應隊伍背景的 opacity
             const bgDiv = document.getElementById('bg' + currentEditingTeam);
             bgDiv.style.opacity = value;
         }
 
-        // --- 手勢與計分邏輯 (維持不變) ---
         function attachGestures(boxId, team) {
             const box = document.getElementById(boxId);
             let startX = 0; let isTouch = false;
@@ -209,12 +245,17 @@
             }, {passive: true});
 
             box.addEventListener('touchend', (e) => {
-                // 如果點擊的是輸入框或設定按鈕，就不執行計分
                 let targetTag = e.target.tagName.toLowerCase();
                 if (targetTag === 'input' || targetTag === 'button') return;
                 
+                // 為了支援交換場地，需要偵測目前的排版方向
+                let isSwitched = document.getElementById('scoreboardContainer').classList.contains('switched');
+                
                 let endX = e.changedTouches[0].clientX; 
                 let diffX = endX - startX; 
+
+                // 如果畫面被反轉了，我們把滑動方向也反轉回來，讓直覺操作不受影響
+                if (isSwitched) diffX = -diffX; 
 
                 if (diffX > 40) updateScore(team, 1);
                 else if (diffX < -40) updateScore(team, -1);
@@ -234,15 +275,23 @@
 
         function updateScore(team, change) {
             if (gameOver && change > 0) return; 
+            
+            // 每次分數有變動「之前」，先記錄目前的狀態
+            saveHistory();
+
             if (team === 'A') {
                 scoreA += change;
                 if (scoreA < 0) scoreA = 0;
                 document.getElementById('scoreA').innerText = scoreA;
+                if (change > 0) currentServe = 'A'; // A 隊加分，發球權給 A
             } else if (team === 'B') {
                 scoreB += change;
                 if (scoreB < 0) scoreB = 0;
                 document.getElementById('scoreB').innerText = scoreB;
+                if (change > 0) currentServe = 'B'; // B 隊加分，發球權給 B
             }
+            
+            updateServeUI(); // 更新發球權圖示
             checkWin();
         }
 
@@ -263,8 +312,13 @@
 
         function executeReset() {
             scoreA = 0; scoreB = 0; gameOver = false; 
+            currentServe = null; // 清除發球權
+            history = []; // 清除歷史紀錄
+            
             document.getElementById('scoreA').innerText = scoreA;
             document.getElementById('scoreB').innerText = scoreB;
+            updateServeUI();
+            
             document.getElementById('resetDialog').close();
         }
 
