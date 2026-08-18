@@ -159,53 +159,54 @@
     
     <div id="ios-tip">...</div> <!-- 由於長度關係，iOS提示HTML結構與之前完全相同，請維持保留 -->
 
-    <script>
-        let scoreA = 0; 
-        let scoreB = 0; 
-        let gameOver = false; 
+<script>
+        let scoreA = 0; let scoreB = 0; let gameOver = false; 
         let currentEditingTeam = ''; 
-
-        // --- 新增變數：歷史紀錄與目前的發球方 ---
         let history = []; 
-        let currentServe = null; // 記錄目前是 'A' 還是 'B' 發球
+        let currentServe = null; 
 
-        // --- 新增：紀錄當前狀態的函數 ---
-        function saveHistory() {
-            // 把分數與狀態打包進陣列
-            history.push({
-                a: scoreA,
-                b: scoreB,
-                serve: currentServe,
-                over: gameOver
-            });
+        // --- 1. 新增：讀取存檔邏輯 ---
+        function loadFromLocal() {
+            let savedState = localStorage.getItem('volleyball_state');
+            if (savedState) {
+                let state = JSON.parse(savedState);
+                scoreA = state.scoreA; scoreB = state.scoreB;
+                gameOver = state.gameOver; currentServe = state.currentServe;
+                history = state.history || [];
+                
+                document.getElementById('scoreA').innerText = scoreA;
+                document.getElementById('scoreB').innerText = scoreB;
+                updateServeUI();
+            }
         }
 
-        // --- 新增：回上一步邏輯 ---
+        // --- 2. 新增：寫入存檔邏輯 ---
+        function saveToLocal() {
+            let state = { scoreA, scoreB, gameOver, currentServe, history };
+            localStorage.setItem('volleyball_state', JSON.stringify(state));
+        }
+
+        function saveHistory() {
+            history.push({ a: scoreA, b: scoreB, serve: currentServe, over: gameOver });
+            saveToLocal(); // 狀態改變，更新存檔
+        }
+
         function undoScore() {
-            if (history.length === 0) return; // 如果沒有歷史紀錄就不執行
-            
-            // 從歷史紀錄陣列中拿出最後一筆資料
+            if (history.length === 0) return; 
             let lastState = history.pop();
+            scoreA = lastState.a; scoreB = lastState.b;
+            currentServe = lastState.serve; gameOver = lastState.over;
             
-            // 恢復所有狀態
-            scoreA = lastState.a;
-            scoreB = lastState.b;
-            currentServe = lastState.serve;
-            gameOver = lastState.over;
-            
-            // 更新畫面
             document.getElementById('scoreA').innerText = scoreA;
             document.getElementById('scoreB').innerText = scoreB;
             updateServeUI();
+            saveToLocal(); // 狀態改變，更新存檔
         }
 
-        // --- 新增：交換場地邏輯 ---
         function switchSides() {
-            // 切換 CSS class，讓 Flexbox 自動幫我們反轉排版
             document.getElementById('scoreboardContainer').classList.toggle('switched');
         }
 
-        // --- 新增：更新發球權圖示顯示 ---
         function updateServeUI() {
             document.getElementById('serveA').style.opacity = (currentServe === 'A') ? 1 : 0;
             document.getElementById('serveB').style.opacity = (currentServe === 'B') ? 1 : 0;
@@ -247,14 +248,9 @@
             box.addEventListener('touchend', (e) => {
                 let targetTag = e.target.tagName.toLowerCase();
                 if (targetTag === 'input' || targetTag === 'button') return;
-                
-                // 為了支援交換場地，需要偵測目前的排版方向
                 let isSwitched = document.getElementById('scoreboardContainer').classList.contains('switched');
-                
                 let endX = e.changedTouches[0].clientX; 
                 let diffX = endX - startX; 
-
-                // 如果畫面被反轉了，我們把滑動方向也反轉回來，讓直覺操作不受影響
                 if (isSwitched) diffX = -diffX; 
 
                 if (diffX > 40) updateScore(team, 1);
@@ -275,57 +271,58 @@
 
         function updateScore(team, change) {
             if (gameOver && change > 0) return; 
-            
-            // 每次分數有變動「之前」，先記錄目前的狀態
             saveHistory();
 
             if (team === 'A') {
                 scoreA += change;
                 if (scoreA < 0) scoreA = 0;
                 document.getElementById('scoreA').innerText = scoreA;
-                if (change > 0) currentServe = 'A'; // A 隊加分，發球權給 A
+                if (change > 0) currentServe = 'A';
             } else if (team === 'B') {
                 scoreB += change;
                 if (scoreB < 0) scoreB = 0;
                 document.getElementById('scoreB').innerText = scoreB;
-                if (change > 0) currentServe = 'B'; // B 隊加分，發球權給 B
+                if (change > 0) currentServe = 'B';
             }
-            
-            updateServeUI(); // 更新發球權圖示
+            updateServeUI(); 
+            saveToLocal(); // 分數改變，更新存檔
             checkWin();
         }
 
         function checkWin() {
             let teamAName = document.getElementById('nameA').value;
             let teamBName = document.getElementById('nameB').value;
-
             if (scoreA >= 25 && (scoreA - scoreB) >= 2) {
                 document.getElementById('winMessage').innerText = teamAName + " 獲勝！ 🎉";
                 document.getElementById('winDialog').showModal();
                 gameOver = true;
+                saveToLocal();
             } else if (scoreB >= 25 && (scoreB - scoreA) >= 2) {
                 document.getElementById('winMessage').innerText = teamBName + " 獲勝！ 🎉";
                 document.getElementById('winDialog').showModal();
                 gameOver = true;
+                saveToLocal();
             }
         }
 
         function executeReset() {
-            scoreA = 0; scoreB = 0; gameOver = false; 
-            currentServe = null; // 清除發球權
-            history = []; // 清除歷史紀錄
-            
+            scoreA = 0; scoreB = 0; gameOver = false; currentServe = null; history = [];
             document.getElementById('scoreA').innerText = scoreA;
             document.getElementById('scoreB').innerText = scoreB;
             updateServeUI();
-            
+            saveToLocal(); // 歸零後，更新存檔
             document.getElementById('resetDialog').close();
         }
 
         function isIos() { return /iPhone|iPad|iPod/i.test(navigator.userAgent); }
         function showIosTip() { if (isIos()) document.getElementById('ios-tip').classList.add('show'); }
         function closeIosTip() { document.getElementById('ios-tip').classList.remove('show'); }
-        window.addEventListener('DOMContentLoaded', () => { if (isIos() && !window.navigator.standalone) showIosTip(); } );
+        
+        // --- 3. 網頁載入時觸發讀取 ---
+        window.addEventListener('DOMContentLoaded', () => { 
+            loadFromLocal(); 
+            if (isIos() && !window.navigator.standalone) showIosTip(); 
+        });
 
         function toggleFullScreen() {
             let doc = window.document; let docEl = doc.documentElement;
