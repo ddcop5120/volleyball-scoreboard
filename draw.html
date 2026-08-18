@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+    <title>排球抽籤分隊</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #1a1a1a; color: white; display: flex; flex-direction: column; height: 100vh; padding: 20px; overflow-y: auto; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { font-size: 24px; color: #f1c40f; }
+        .nav-btn { background-color: #333; color: white; text-decoration: none; padding: 8px 15px; border-radius: 8px; font-size: 14px; }
+        
+        .input-section { margin-bottom: 20px; }
+        textarea { width: 100%; height: 120px; background-color: #333; color: white; border: 1px solid #555; border-radius: 10px; padding: 15px; font-size: 16px; resize: none; margin-bottom: 10px; }
+        
+        .btn { background-color: #3b82f6; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; transition: opacity 0.2s; }
+        .btn:active { opacity: 0.8; }
+        
+        .teams-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+        .team-card { background-color: #2a2a2a; border-radius: 15px; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border-top: 5px solid #f1c40f; }
+        .team-card:nth-child(1) { border-top-color: #3b82f6; } /* 第一隊藍色 */
+        .team-card:nth-child(2) { border-top-color: #ef4444; } /* 第二隊紅色 */
+        .team-card:nth-child(3) { border-top-color: #10b981; } /* 第三隊綠色 */
+        
+        .team-title { font-size: 20px; margin-bottom: 10px; color: #ddd; font-weight: bold; }
+        .member-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .member-badge { background-color: #444; padding: 8px 12px; border-radius: 20px; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>排球抽籤分隊</h1>
+        <!-- 這個按鈕可以讓使用者快速跳回計分器 -->
+        <a href="index.html" class="nav-btn">回到計分器</a>
+    </div>
+
+    <div class="input-section">
+        <p style="margin-bottom: 10px; color: #ccc;">請輸入名單（可換行或用逗號分隔）：</p>
+        <textarea id="namesInput" placeholder="例如：\n小明\n小華\n阿強..."></textarea>
+        <button class="btn" onclick="drawTeams()">開始隨機分 3 隊</button>
+    </div>
+
+    <div class="teams-container" id="teamsOutput">
+        <!-- 抽籤結果會顯示在這裡 -->
+    </div>
+
+    <script>
+        // Fisher-Yates 洗牌演算法：能將陣列完全隨機打亂
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function drawTeams() {
+            // 1. 取得輸入的文字，並處理換行或逗號
+            const inputText = document.getElementById('namesInput').value;
+            // 將文字依據換行符號(\n)或逗號(,)切割成陣列，並去除空白，最後過濾掉空字串
+            let members = inputText.split(/[\n,]+/).map(name => name.trim()).filter(name => name !== '');
+
+            if (members.length === 0) {
+                alert("請先輸入名單喔！");
+                return;
+            }
+
+            // 2. 隨機打亂名單
+            shuffleArray(members);
+
+            // 3. 準備 3 個隊伍的陣列
+            let teams = [[], [], []];
+            
+            // 4. 輪流發牌：將打亂後的人員依序分給 3 隊
+            members.forEach((member, index) => {
+                teams[index % 3].push(member);
+            });
+
+            // 5. 將結果渲染到畫面上
+            const outputDiv = document.getElementById('teamsOutput');
+            outputDiv.innerHTML = ''; // 清空先前的結果
+
+            const teamNames = ['第一隊 (藍)', '第二隊 (紅)', '第三隊 (綠)'];
+
+            teams.forEach((team, index) => {
+                // 建立卡片
+                let card = document.createElement('div');
+                card.className = 'team-card';
+                
+                // 建立標題
+                let title = document.createElement('div');
+                title.className = 'team-title';
+                title.innerText = `${teamNames[index]} (${team.length}人)`;
+                card.appendChild(title);
+
+                // 建立名單區塊
+                let list = document.createElement('div');
+                list.className = 'member-list';
+                
+                team.forEach(member => {
+                    let badge = document.createElement('span');
+                    badge.className = 'member-badge';
+                    badge.innerText = member;
+                    list.appendChild(badge);
+                });
+
+                card.appendChild(list);
+                outputDiv.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
