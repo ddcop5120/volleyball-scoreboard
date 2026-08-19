@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1a1a1a">
-    <title>排球抽籤分隊</title>
+    <title>排球實力平衡分隊</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #1a1a1a; color: white; display: flex; flex-direction: column; height: 100vh; padding: 20px; overflow-y: auto; }
@@ -16,35 +16,68 @@
         h1 { font-size: 24px; color: #f1c40f; }
         .nav-btn { background-color: #333; color: white; text-decoration: none; padding: 8px 15px; border-radius: 8px; font-size: 14px; }
         
-        .input-section { margin-bottom: 20px; }
-        textarea { width: 100%; height: 120px; background-color: #333; color: white; border: 1px solid #555; border-radius: 10px; padding: 15px; font-size: 16px; resize: none; margin-bottom: 10px; }
+        .input-section { margin-bottom: 20px; background-color: #2a2a2a; padding: 15px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .hint-text { margin-bottom: 15px; color: #ccc; font-size: 14px; line-height: 1.5; text-align: center; }
         
-        .btn { background-color: #3b82f6; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; transition: opacity 0.2s; }
+        /* 全新的分數區間輸入框排版 */
+        .score-row { display: flex; align-items: center; margin-bottom: 12px; }
+        .score-label { font-size: 16px; font-weight: bold; color: #f1c40f; width: 55px; flex-shrink: 0; }
+        .score-input { flex-grow: 1; background-color: #333; color: white; border: 1px solid #555; border-radius: 8px; padding: 10px; font-size: 16px; }
+        .score-input:focus { outline: none; border-color: #f1c40f; }
+        
+        .btn { background-color: #3b82f6; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 18px; font-weight: bold; width: 100%; cursor: pointer; transition: opacity 0.2s; margin-top: 5px; }
         .btn:active { opacity: 0.8; }
         
-        .teams-container { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
-        .team-card { background-color: #2a2a2a; border-radius: 15px; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border-top: 5px solid #f1c40f; }
-        .team-card:nth-child(1) { border-top-color: #3b82f6; } /* 第一隊藍色 */
-        .team-card:nth-child(2) { border-top-color: #ef4444; } /* 第二隊紅色 */
-        .team-card:nth-child(3) { border-top-color: #10b981; } /* 第三隊綠色 */
+        .teams-container { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; padding-bottom: 30px; }
+        .team-card { background-color: #2a2a2a; border-radius: 15px; padding: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); border-top: 5px solid #555; }
         
-        .team-title { font-size: 20px; margin-bottom: 10px; color: #ddd; font-weight: bold; }
+        /* 定義 4 種花色的專屬邊框顏色 */
+        .team-card.spades { border-top-color: #aaaaaa; }   /* 黑桃：銀灰 */
+        .team-card.hearts { border-top-color: #ef4444; }   /* 紅心：紅色 */
+        .team-card.clubs { border-top-color: #10b981; }    /* 梅花：綠色 */
+        .team-card.diamonds { border-top-color: #3b82f6; } /* 方塊：藍色 */
+        
+        .team-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; border-bottom: 1px solid #444; padding-bottom: 8px; }
+        .team-title { font-size: 20px; color: #ddd; font-weight: bold; }
+        .team-score { font-size: 16px; color: #f1c40f; font-weight: bold; }
+        
         .member-list { display: flex; flex-wrap: wrap; gap: 8px; }
-        .member-badge { background-color: #444; padding: 8px 12px; border-radius: 20px; font-size: 15px; }
+        .member-badge { background-color: #444; padding: 6px 10px; border-radius: 8px; font-size: 15px; display: flex; align-items: center; gap: 5px; }
+        .member-score { background-color: #666; color: white; border-radius: 12px; padding: 2px 6px; font-size: 12px; font-weight: bold; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>排球抽籤分隊</h1>
-        <!-- 這個按鈕可以讓使用者快速跳回計分器 -->
+        <h1>排球實力分隊</h1>
         <a href="index.html" class="nav-btn">回到計分器</a>
     </div>
 
     <div class="input-section">
-        <p style="margin-bottom: 10px; color: #ccc;">請輸入名單（可換行或用逗號分隔）：</p>
-        <textarea id="namesInput" placeholder="例如：\n小明\n小華\n阿強..."></textarea>
-        <button class="btn" onclick="drawTeams()">開始隨機分 3 隊</button>
+        <p class="hint-text">在各分數區間輸入名字<br>(可使用 <b>空格</b> 或 <b>逗號</b> 隔開)</p>
+        
+        <div class="score-row">
+            <div class="score-label">5 分</div>
+            <input type="text" id="score5" class="score-input" placeholder="例如：小明 小華">
+        </div>
+        <div class="score-row">
+            <div class="score-label">4 分</div>
+            <input type="text" id="score4" class="score-input" placeholder="阿強 志明">
+        </div>
+        <div class="score-row">
+            <div class="score-label">3 分</div>
+            <input type="text" id="score3" class="score-input">
+        </div>
+        <div class="score-row">
+            <div class="score-label">2 分</div>
+            <input type="text" id="score2" class="score-input">
+        </div>
+        <div class="score-row">
+            <div class="score-label">1 分</div>
+            <input type="text" id="score1" class="score-input">
+        </div>
+        
+        <button class="btn" onclick="drawBalancedTeams()">隨機抽花色並分隊</button>
     </div>
 
     <div class="teams-container" id="teamsOutput">
@@ -52,7 +85,7 @@
     </div>
 
     <script>
-        // Fisher-Yates 洗牌演算法：能將陣列完全隨機打亂
+        // 洗牌演算法 (Fisher-Yates Shuffle)
         function shuffleArray(array) {
             for (let i = array.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
@@ -60,53 +93,86 @@
             }
         }
 
-        function drawTeams() {
-            // 1. 取得輸入的文字，並處理換行或逗號
-            const inputText = document.getElementById('namesInput').value;
-            // 將文字依據換行符號(\n)或逗號(,)切割成陣列，並去除空白，最後過濾掉空字串
-            let members = inputText.split(/[\n,]+/).map(name => name.trim()).filter(name => name !== '');
+        function drawBalancedTeams() {
+            let players = [];
 
-            if (members.length === 0) {
-                alert("請先輸入名單喔！");
+            // 1. 批次讀取 5 個輸入框的資料
+            for (let i = 5; i >= 1; i--) {
+                let inputText = document.getElementById('score' + i).value;
+                // 使用正規表達式，同時支援換行、半形逗號、全形逗號、空白來切割名字
+                let names = inputText.split(/[\n,， ]+/).map(n => n.trim()).filter(n => n !== '');
+                
+                // 把該分數框裡的所有名字，綁定對應分數後加入總名單
+                names.forEach(name => {
+                    players.push({ name: name, score: i });
+                });
+            }
+
+            // 2. 防呆機制
+            if (players.length === 0) {
+                alert("請至少輸入一位球員的名字喔！");
+                return;
+            }
+            if (players.length > 18) {
+                alert("目前設定最多只能分派 18 人 (3隊 x 6人)！");
                 return;
             }
 
-            // 2. 隨機打亂名單
-            shuffleArray(members);
+            // 3. 打亂名單，確保輸入順序相同的同分球員也能被隨機分配
+            shuffleArray(players);
+            // 4. 依照分數由高到低排序，準備進行貪婪分配
+            players.sort((a, b) => b.score - a.score);
 
-            // 3. 準備 3 個隊伍的陣列
-            let teams = [[], [], []];
-            
-            // 4. 輪流發牌：將打亂後的人員依序分給 3 隊
-            members.forEach((member, index) => {
-                teams[index % 3].push(member);
+            // 5. 準備 4 種花色，並隨機打亂
+            let allSuits = [
+                { id: 'spades', name: '♠️ 黑桃' },
+                { id: 'hearts', name: '♥️ 紅心' },
+                { id: 'clubs',  name: '♣️ 梅花' },
+                { id: 'diamonds', name: '♦️ 方塊' }
+            ];
+            shuffleArray(allSuits);
+
+            // 6. 只取出前 3 個花色來建立隊伍
+            let teams = [
+                { id: allSuits[0].id, name: allSuits[0].name, members: [], totalScore: 0 },
+                { id: allSuits[1].id, name: allSuits[1].name, members: [], totalScore: 0 },
+                { id: allSuits[2].id, name: allSuits[2].name, members: [], totalScore: 0 }
+            ];
+
+            // 7. 將球員發派到目前總分最低、且人數小於 6 的隊伍
+            players.forEach(player => {
+                let availableTeams = teams.filter(t => t.members.length < 6);
+                if (availableTeams.length > 0) {
+                    availableTeams.sort((a, b) => a.totalScore - b.totalScore);
+                    let targetTeam = availableTeams[0];
+                    targetTeam.members.push(player);
+                    targetTeam.totalScore += player.score;
+                }
             });
 
-            // 5. 將結果渲染到畫面上
+            // 8. 產生 UI 畫面
             const outputDiv = document.getElementById('teamsOutput');
-            outputDiv.innerHTML = ''; // 清空先前的結果
+            outputDiv.innerHTML = ''; 
 
-            const teamNames = ['第一隊 (藍)', '第二隊 (紅)', '第三隊 (綠)'];
-
-            teams.forEach((team, index) => {
-                // 建立卡片
+            teams.forEach(team => {
                 let card = document.createElement('div');
-                card.className = 'team-card';
+                card.className = `team-card ${team.id}`;
                 
-                // 建立標題
-                let title = document.createElement('div');
-                title.className = 'team-title';
-                title.innerText = `${teamNames[index]} (${team.length}人)`;
-                card.appendChild(title);
+                let header = document.createElement('div');
+                header.className = 'team-header';
+                header.innerHTML = `
+                    <div class="team-title">${team.name} (${team.members.length}人)</div>
+                    <div class="team-score">戰力總和: ${team.totalScore}</div>
+                `;
+                card.appendChild(header);
 
-                // 建立名單區塊
                 let list = document.createElement('div');
                 list.className = 'member-list';
                 
-                team.forEach(member => {
+                team.members.forEach(member => {
                     let badge = document.createElement('span');
                     badge.className = 'member-badge';
-                    badge.innerText = member;
+                    badge.innerHTML = `${member.name} <span class="member-score">${member.score}</span>`;
                     list.appendChild(badge);
                 });
 
